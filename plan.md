@@ -30,7 +30,7 @@ The plan is for a new SaaS platform where many gym owners sign up and pay a mont
 | PWA | `@serwist/next` + web manifest | |
 | Tests | Vitest + Supertest (API), Playwright (e2e) | |
 | Lint/format | ESLint + Prettier | |
-| Deploy | Vercel (client), Render/Railway (API), MongoDB Atlas | |
+| Deploy | Vercel (client), **Render web service** (API), MongoDB Atlas (database) | See "Hosting & environments" |
 
 ---
 
@@ -42,6 +42,21 @@ client (Next.js :3000) ──/api/* rewrite──▶ server (Express :4000) ─�
                                               ├─ /api/v1/*     REST domain routes
                                               └─ /api/webhooks/stripe (raw body)
 ```
+
+### Hosting & environments
+The API code is in `server/` in this repo. It runs as its own Node.js process and is never part of the Next.js app.
+
+| | Website (`client/`) | API (`server/`) | Database |
+|---|---|---|---|
+| **Local dev** | `localhost:3000` | `localhost:4000` (`npm run dev`) | **MongoDB Atlas**, dev database `fitness_saas_dev` |
+| **Production** | Vercel | **Render web service** (always-on Node process) | **MongoDB Atlas**, database `fitness_saas` |
+| **Automated tests** | – | in-process | In-memory MongoDB (never touches Atlas) |
+
+- **Database:** MongoDB Atlas only. You provide the connection URI. It goes in `server/.env` as `MONGODB_URI` for local dev and in Render's environment variables for production, and is never committed. `MONGODB_DB` picks the database, so dev and prod data stay separate on the same cluster or on separate clusters.
+- **Why Render for the API:** it runs Express as a normal long-lived server, which the `node-cron` reminder jobs and the Stripe webhook need. Serverless functions (e.g. Vercel) would stop between requests. Use a paid instance in production, because the free tier sleeps when idle and cron jobs would not run. Railway or Fly.io would work the same way if you prefer them.
+- **How the website reaches the API:** the browser only talks to the website's domain. Next.js forwards `/api/*` to the API's address (`API_URL`, e.g. `https://<service>.onrender.com`), so login cookies stay on one domain. `API_URL` must be set in Vercel before the build.
+- **Atlas network access:** Render's outbound IPs are not fixed on lower plans. Either allow `0.0.0.0/0` in Atlas (protected by a strong database user password) or use Render's static outbound IPs and allow only those. For local dev, add your own IP in Atlas.
+- **Atlas database user:** create a dedicated user with read/write access to the app databases only, not an Atlas admin.
 
 ### Request pipeline (server)
 1. `requireSession`: `auth.api.getSession({ headers: fromNodeHeaders(req.headers) })`
@@ -176,7 +191,8 @@ Conventions: cursor/page pagination `?page&limit`, `?q` search, error shape `{ e
 
 ### Phase 8 – Hardening & deploy
 - Rate limiting (`express-rate-limit`), `helmet`, CORS, input sanitization, audit logs.
-- Deploy to Vercel, Render and Atlas. Use Stripe test mode first, then live.
+- Deploy: API to a Render web service (root `server/`, start `npm start`, health check `/api/health`, env vars from `server/.env.example`). Website to Vercel (root `client/`, `API_URL` set to the Render URL). Production database on Atlas with its own user and network rules.
+- Use Stripe test mode first, then live.
 
 ---
 
@@ -184,7 +200,7 @@ Conventions: cursor/page pagination `?page&limit`, `?q` search, error shape `{ e
 - **Unit/integration:** Vitest + Supertest per module, including a **tenancy isolation test** (gym A's user can never read or write gym B's data) and role permission tests per route.
 - **Stripe:** use `stripe listen --forward-to localhost:4000/api/webhooks/stripe` and test cards for trial → active → past_due → canceled.
 - **E2E (Playwright):** owner signs up → creates gym → invites trainer and staff → staff adds member + membership + payment → member logs in, shows QR → staff scans check-in → member books class → trainer assigns workout → owner sees reports.
-- **Manual:** `npm run dev` at the root starts both apps. Check the mobile layout and PWA install in Chrome DevTools.
+- **Manual:** with your Atlas URI in `server/.env`, `npm run dev` at the root starts both apps and `http://localhost:3000/api/health` returns `db: "up"`. Check the mobile layout and PWA install in Chrome DevTools.
 
 ## Open items (can decide later)
 - Product name and branding, and the default currency and timezone (set per gym)
