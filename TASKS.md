@@ -30,7 +30,7 @@ The product plan, the "what", is in [plan.md](plan.md). This file is the "how": 
 | P1-09                                            | Gym workspace shell (sidebar, switcher)             | P1-06                      | [x]    |
 | P1-10                                            | Staff & invitations page                            | P1-09                      | [x]    |
 | P1-11                                            | Accept-invitation page                              | P1-07                      | [x]    |
-| P1-12                                            | Playwright e2e for Phase 1 flow                     | P1-07, P1-08, P1-10, P1-11 | [ ]    |
+| P1-12                                            | Playwright e2e for Phase 1 flow                     | P1-07, P1-08, P1-10, P1-11 | [x]    |
 | **Phase 2 – Members, memberships, payments**     |                                                     |                            |        |
 | P2-01                                            | Member profiles API                                 | P1-02                      | [ ]    |
 | P2-02                                            | Membership plans API                                | P1-02                      | [ ]    |

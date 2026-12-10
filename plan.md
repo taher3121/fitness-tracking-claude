@@ -18,7 +18,7 @@ The plan is for a new SaaS platform where many gym owners sign up and pay a mont
 |---|---|---|
 | Repo layout | npm workspaces monorepo: `client/`, `server/` | One repo, shared scripts |
 | Tenancy | Better Auth **organization plugin** (organization = gym, member row = role) + `gymId` on every domain document | Built-in invites, roles and active-gym switching |
-| Super admin | Better Auth **admin plugin** (`user.role = "superadmin"`) | Ban or impersonate users, platform-level role |
+| Super admin | Better Auth **admin plugin** (`user.role = "admin"`, set with `npm run superadmin -- <email>`) | Ban or impersonate users, platform-level role |
 | Same-origin auth | Next.js `rewrites` proxy `/api/*` → Express | Avoids cross-site cookie problems |
 | Validation | `zod` on server (and client forms) | Works in plain JS |
 | Data fetching (client) | TanStack Query + fetch wrapper | Caching, retries |
@@ -143,7 +143,8 @@ The free trial is 14 days and needs no card. It uses Stripe Checkout (subscripti
 
 ## REST API (v1, all under `/api/v1/gyms/:gymSlug`)
 `members`, `members/:id/memberships`, `membership-plans`, `payments`, `attendance` (+ `POST attendance/check-in`, `GET members/:id/qr`), `classes`, `class-sessions` (+ `POST /:id/book`, `/:id/cancel`), `exercises`, `workout-plans`, `diet-plans`, `members/:id/progress`, `reports/{overview,revenue,attendance,memberships}`, `staff` (invites via Better Auth org API), `billing/{checkout,portal}`.
-Platform routes: `POST /api/v1/gyms` (create gym, owner), `/api/v1/admin/*` (super admin), `/api/webhooks/stripe`.
+Platform routes: `GET /api/v1/me/gyms` (my gyms and roles), `/api/v1/admin/*` (super admin), `/api/webhooks/stripe`.
+Gyms are created, and people invited, through Better Auth's organization endpoints (`/api/auth/organization/*`). The `afterCreateOrganization` hook adds the `gyms_meta` record (14-day Pro trial).
 Conventions: cursor/page pagination `?page&limit`, `?q` search, error shape `{ error: { code, message, details } }`.
 
 ---

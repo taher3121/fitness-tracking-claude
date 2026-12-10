@@ -13,9 +13,12 @@
     "test": "npm run test -w server && npm run test -w client",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "superadmin": "npm run superadmin -w server --"
+    "superadmin": "npm run superadmin -w server --",
+    "e2e": "playwright test",
+    "e2e:report": "playwright show-report"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "concurrently": "^10.1.0",
     "prettier": "^3.10.2"
   },

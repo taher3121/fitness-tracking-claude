@@ -25,6 +25,7 @@ Multi-gym fitness SaaS (working name **GymOS**). Gym owners pay a monthly subscr
 | `npm run lint`                    | ESLint, both apps                                                                    |
 | `npm run format` / `format:check` | Prettier                                                                             |
 | `npm run build`                   | Build the web app                                                                    |
+| `npm run e2e`                     | Playwright e2e: starts its own API (in-memory DB, :4300) and web build (:3300)       |
 | `npm run superadmin -- <email>`   | Make a user platform super admin (`--demote` to undo)                                |
 
 **Testing without Atlas / in parallel sessions:**
@@ -140,8 +141,9 @@ server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, 
 - [x] Visual-review fixes: sign out lands on `/sign-in` (`useSignOut`, full reload), role-aware dashboard, trial badge only with `gym:manage`
 - [x] P1-10: staff & invitations page (`app/g/[gymSlug]/staff`, `components/staff`) using Better Auth org endpoints
 - [x] P1-11: accept-invitation page (`app/accept-invitation/[id]`, `components/invitations`)
+- [x] P1-12: Playwright e2e of the Phase 1 journey (`e2e/`, `playwright.config.js`), also a CI job
+- [x] **Phase 1 complete**
 - [ ] **Phase 1 – Auth & multi-tenancy**: _in progress_
   - Done (server): Better Auth setup (`auth/auth.js`, `auth/roles.js`), session/gym/permission middleware, `GET /api/v1/me/gyms`, `GET /api/v1/gyms/:gymSlug`, `gyms_meta` on gym creation, mailer, `BETTER_AUTH_SECRET` now required.
   - Tests: `gyms.test.js`, `tenancy.test.js`, `invitations.test.js`, `permissions.test.js` all pass. Sign-up sends a verification email, so tests find invites with `invitationIdFor(outbox, email)`.
-  - TODO: P1-12 (Playwright e2e); update `plan.md` (gyms are created through Better Auth, super admin role is `"admin"`).
 - [ ] Phases 2–8: see plan.md
