@@ -1,13 +1,16 @@
 import { loadEnv } from "./config/env.js";
-import { connectDb, closeDb } from "./config/db.js";
+import { connectDb, closeDb, getClient } from "./config/db.js";
 import { ensureIndexes } from "./config/indexes.js";
+import { createAuth } from "./auth/auth.js";
+import { createMailer } from "./lib/email.js";
 import { createApp } from "./app.js";
 
 const env = loadEnv();
 const db = await connectDb(env.MONGODB_URI, env.MONGODB_DB);
 await ensureIndexes(db);
 
-const app = createApp({ env, db });
+const auth = createAuth({ env, db, client: getClient(), sendEmail: createMailer(env) });
+const app = createApp({ env, db, auth });
 const server = app.listen(env.PORT, () => {
   console.log(`API listening on http://localhost:${env.PORT}`);
 });

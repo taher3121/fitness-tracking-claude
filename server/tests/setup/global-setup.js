@@ -1,11 +1,12 @@
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 
-// Starts one in-memory MongoDB for the whole test run.
-// Tests read the URI from process.env.MONGODB_URI and use their own database name.
+// One in-memory MongoDB replica set for the whole run. A replica set (not a standalone
+// server) so Better Auth's transactions work the same way they do on Atlas.
+// Each test file uses its own database name.
 export default async function setup({ provide }) {
-  const mongod = await MongoMemoryServer.create();
-  provide("mongoUri", mongod.getUri());
+  const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  provide("mongoUri", replSet.getUri());
   return async () => {
-    await mongod.stop();
+    await replSet.stop();
   };
 }

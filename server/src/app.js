@@ -1,9 +1,11 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { toNodeHandler } from "better-auth/node";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
+import { createV1Router } from "./routes.js";
 
-export function createApp({ env, db }) {
+export function createApp({ env, db, auth }) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -11,8 +13,9 @@ export function createApp({ env, db }) {
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 
-  // Phase 1: Better Auth handler is mounted at /api/auth/* BEFORE express.json().
-  // Phase 6: Stripe webhook needs the raw body, so it is also mounted before express.json().
+  // Better Auth reads the raw request, so it is mounted BEFORE express.json().
+  // Phase 6: the Stripe webhook also needs the raw body and goes here too.
+  app.all("/api/auth/*splat", toNodeHandler(auth));
 
   app.use(express.json({ limit: "1mb" }));
 
@@ -21,7 +24,7 @@ export function createApp({ env, db }) {
     res.json({ status: "ok", db: "up", time: new Date().toISOString() });
   });
 
-  // Phase 1+: app.use("/api/v1", v1Router);
+  app.use("/api/v1", createV1Router({ db, auth }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -7,8 +7,8 @@ const schema = z.object({
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   MONGODB_DB: z.string().default("fitness_saas"),
 
-  // Phase 1+
-  BETTER_AUTH_SECRET: z.string().optional(),
+  // Generate with: npx @better-auth/cli secret
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
   BETTER_AUTH_URL: z.url().optional(),
 
   // Phase 6+

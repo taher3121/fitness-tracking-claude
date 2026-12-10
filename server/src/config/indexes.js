@@ -4,7 +4,7 @@
  * Feature modules add their entries here as they are built.
  */
 const INDEXES = {
-  // memberProfiles: [{ key: { gymId: 1, name: 1 } }],
+  gyms_meta: [{ key: { gymId: 1 }, unique: true }],
 };
 
 export async function ensureIndexes(db) {
