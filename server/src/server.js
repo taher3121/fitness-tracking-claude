@@ -1,3 +1,4 @@
+import dns from "node:dns";
 import { loadEnv } from "./config/env.js";
 import { connectDb, closeDb, getClient } from "./config/db.js";
 import { ensureIndexes } from "./config/indexes.js";
@@ -6,6 +7,7 @@ import { createMailer } from "./lib/email.js";
 import { createApp } from "./app.js";
 
 const env = loadEnv();
+if (env.DNS_SERVERS) dns.setServers(env.DNS_SERVERS.split(",").map((s) => s.trim()));
 const db = await connectDb(env.MONGODB_URI, env.MONGODB_DB);
 await ensureIndexes(db);
 

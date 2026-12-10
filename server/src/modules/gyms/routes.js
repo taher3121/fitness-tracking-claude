@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { resolveGym } from "../../middleware/gym.js";
 import { notFound } from "../../lib/errors.js";
 import { capabilitiesFor } from "../../lib/permissions.js";
 
@@ -7,7 +6,9 @@ import { capabilitiesFor } from "../../lib/permissions.js";
  * Gyms themselves are created with Better Auth (POST /api/auth/organization/create);
  * its afterCreateOrganization hook adds the gyms_meta record.
  */
-export function createGymRoutes({ gyms }) {
+
+/** Mounted on /api/v1 (not gym-scoped). */
+export function createGymRootRoutes({ gyms }) {
   const router = Router();
 
   // Gyms the signed-in user belongs to (gym switcher).
@@ -15,11 +16,14 @@ export function createGymRoutes({ gyms }) {
     res.json({ gyms: await gyms.listForUser(req.user.id) });
   });
 
-  // Everything under /gyms/:gymSlug is tenant-scoped.
-  const gymRouter = Router({ mergeParams: true });
-  gymRouter.use(resolveGym(gyms));
+  return router;
+}
 
-  gymRouter.get("/", async (req, res) => {
+/** Mounted on /api/v1/gyms/:gymSlug, after resolveGym. */
+export function createGymScopedRoutes({ gyms }) {
+  const router = Router({ mergeParams: true });
+
+  router.get("/", async (req, res) => {
     const meta = await gyms.findMeta(req.gym.id);
     if (!meta) throw notFound("Gym not found");
     res.json({
@@ -41,6 +45,5 @@ export function createGymRoutes({ gyms }) {
     });
   });
 
-  router.use("/gyms/:gymSlug", gymRouter);
-  return { router, gymRouter };
+  return router;
 }

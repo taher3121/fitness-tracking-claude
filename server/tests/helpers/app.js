@@ -62,3 +62,10 @@ export async function createGym(api, { name, slug }) {
   if (res.status !== 200) throw new Error(`create gym failed: ${res.status} ${res.text}`);
   return res.body;
 }
+
+/** Invitation id from the latest invitation email sent to `email`. */
+export function invitationIdFor(outbox, email) {
+  const mail = outbox.findLast((m) => m.to === email && /accept-invitation\//.test(m.text));
+  if (!mail) throw new Error(`no invitation email for ${email}`);
+  return mail.text.match(/accept-invitation\/(\w+)/)[1];
+}

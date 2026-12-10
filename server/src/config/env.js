@@ -6,6 +6,9 @@ const schema = z.object({
   CLIENT_URL: z.url().default("http://localhost:3000"),
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   MONGODB_DB: z.string().default("fitness_saas"),
+  // Optional, comma-separated. Only for machines where Node can't resolve Atlas SRV
+  // records (e.g. Node picks 127.0.0.1 as its DNS server on some Windows setups).
+  DNS_SERVERS: z.string().optional(),
 
   // Generate with: npx @better-auth/cli secret
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createGym, setupTestApp, signUp } from "./helpers/app.js";
+import { createGym, invitationIdFor, setupTestApp, signUp } from "./helpers/app.js";
 
 describe("staff and member invitations", () => {
   let ctx, owner, gym;
@@ -20,9 +20,9 @@ describe("staff and member invitations", () => {
     const res = await invite(owner.api, "tom@a.test", "trainer");
     expect(res.status).toBe(200);
 
-    const mail = ctx.outbox.find((m) => m.to === "tom@a.test");
+    const mail = ctx.outbox.findLast((m) => m.to === "tom@a.test");
     expect(mail.subject).toContain("Iron Temple");
-    const invitationId = mail.text.match(/accept-invitation\/(\w+)/)[1];
+    const invitationId = invitationIdFor(ctx.outbox, "tom@a.test");
 
     const tom = await signUp(ctx.app, { name: "Tom Trainer", email: "tom@a.test" });
     const accept = await tom.api.post("/api/auth/organization/accept-invitation", {
@@ -46,8 +46,7 @@ describe("staff and member invitations", () => {
 
   it("an invitation cannot be accepted by a different email", async () => {
     await invite(owner.api, "sara@a.test", "staff");
-    const mail = ctx.outbox.find((m) => m.to === "sara@a.test");
-    const invitationId = mail.text.match(/accept-invitation\/(\w+)/)[1];
+    const invitationId = invitationIdFor(ctx.outbox, "sara@a.test");
 
     const mallory = await signUp(ctx.app, { name: "Mallory", email: "mallory@x.test" });
     const res = await mallory.api.post("/api/auth/organization/accept-invitation", {
@@ -66,9 +65,11 @@ describe("staff and member invitations", () => {
       role: "member",
       organizationId: gymB.id,
     });
-    const mail = ctx.outbox.find((m) => m.to === "owner@a.test");
-    const invitationId = mail.text.match(/accept-invitation\/(\w+)/)[1];
-    await owner.api.post("/api/auth/organization/accept-invitation", { invitationId });
+    const invitationId = invitationIdFor(ctx.outbox, "owner@a.test");
+    const accept = await owner.api.post("/api/auth/organization/accept-invitation", {
+      invitationId,
+    });
+    expect(accept.status).toBe(200);
 
     const res = await owner.api.get("/api/v1/me/gyms");
     expect(res.body.gyms.map((g) => [g.slug, g.role])).toEqual([
@@ -79,10 +80,12 @@ describe("staff and member invitations", () => {
 
   async function signUpAndJoin(email, role) {
     await invite(owner.api, email, role);
-    const mail = ctx.outbox.find((m) => m.to === email);
-    const invitationId = mail.text.match(/accept-invitation\/(\w+)/)[1];
+    const invitationId = invitationIdFor(ctx.outbox, email);
     const user = await signUp(ctx.app, { name: email, email });
-    await user.api.post("/api/auth/organization/accept-invitation", { invitationId });
+    const accept = await user.api.post("/api/auth/organization/accept-invitation", {
+      invitationId,
+    });
+    expect(accept.status).toBe(200);
     return user;
   }
 });

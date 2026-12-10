@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# A newer push to the same branch/PR cancels the run still in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Format, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Tests pass their own BETTER_AUTH_SECRET and the client build doesn't read it,
+    # so no secret is needed in CI.
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      # mongodb-memory-server downloads MongoDB on first use. Its default folder is
+      # node_modules/.cache, which `npm ci` deletes, so keep it somewhere cacheable.
+      # Set from $HOME because `~` is not expanded in `env:` values.
+      - name: Set MongoDB binary folder
+        run: echo "MONGOMS_DOWNLOAD_DIR=$HOME/.cache/mongodb-binaries" >> "$GITHUB_ENV"
+
+      - name: Cache MongoDB binaries (for tests)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: mongodb-binaries-${{ runner.os }}-
+
+      - run: npm ci
+
+      - name: Prettier
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test (server)
+        run: npm test
+
+      - name: Build (client)
+        run: npm run build
+        env:
+          # Rewrites are baked in at build time; any URL is fine for a CI build.
+          API_URL: http://localhost:4000

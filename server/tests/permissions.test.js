@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { can, capabilitiesFor } from "../src/lib/permissions.js";
 import { requirePermission } from "../src/middleware/gym.js";
 
@@ -16,12 +16,17 @@ describe("permissions", () => {
     expect(() => can("owner", "members:wirte")).toThrow(/Unknown capability/);
   });
 
-  it("requirePermission passes or throws 403", () => {
-    const next = () => "next";
+  it("requirePermission calls next() for allowed roles and throws 403 otherwise", () => {
+    const next = vi.fn();
     const mw = requirePermission("members:write");
-    expect(mw({ membership: { role: "staff" } }, {}, next)).toBe("next");
+
+    mw({ membership: { role: "staff" } }, {}, next);
+    expect(next).toHaveBeenCalledOnce();
+
     expect(() => mw({ membership: { role: "member" } }, {}, next)).toThrow(
       expect.objectContaining({ status: 403 }),
     );
+    expect(() => mw({}, {}, next)).toThrow(expect.objectContaining({ status: 403 }));
+    expect(next).toHaveBeenCalledOnce();
   });
 });

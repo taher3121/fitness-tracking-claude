@@ -57,7 +57,7 @@ export function createGymRepo(db) {
               id: { $toString: "$gym._id" },
               name: "$gym.name",
               slug: "$gym.slug",
-              logo: "$gym.logo",
+              logo: { $ifNull: ["$gym.logo", null] },
               role: 1,
             },
           },

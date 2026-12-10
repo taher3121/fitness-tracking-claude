@@ -1,14 +1,22 @@
-/**
- * Creates the indexes for domain collections. Runs on boot and is idempotent.
- * Every domain collection is tenant-scoped, so each index leads with gymId.
- * Feature modules add their entries here as they are built.
- */
-const INDEXES = {
-  gyms_meta: [{ key: { gymId: 1 }, unique: true }],
-};
+import { MODULES } from "../modules/index.js";
 
-export async function ensureIndexes(db) {
-  for (const [collection, specs] of Object.entries(INDEXES)) {
+/**
+ * Creates the indexes each module declares (`indexes` in modules/<name>/index.js).
+ * Runs on boot and is idempotent. Domain collections are tenant-scoped, so their
+ * indexes should lead with gymId.
+ */
+export function collectIndexes(modules = MODULES) {
+  const byCollection = {};
+  for (const mod of modules) {
+    for (const [collection, specs] of Object.entries(mod.indexes ?? {})) {
+      (byCollection[collection] ??= []).push(...specs);
+    }
+  }
+  return byCollection;
+}
+
+export async function ensureIndexes(db, modules = MODULES) {
+  for (const [collection, specs] of Object.entries(collectIndexes(modules))) {
     if (specs.length) await db.collection(collection).createIndexes(specs);
   }
 }
