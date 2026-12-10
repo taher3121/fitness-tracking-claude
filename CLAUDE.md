@@ -18,13 +18,20 @@ Multi-gym fitness SaaS (working name **GymOS**). Gym owners pay a monthly subscr
 
 ## Commands (run from repo root)
 
-| Command                           | Purpose                                                          |
-| --------------------------------- | ---------------------------------------------------------------- |
-| `npm run dev`                     | API on :4000 + web on :3000                                      |
-| `npm test`                        | Server tests (Vitest + Supertest, in-memory MongoDB replica set) |
-| `npm run lint`                    | ESLint, both apps                                                |
-| `npm run format` / `format:check` | Prettier                                                         |
-| `npm run build`                   | Build the web app                                                |
+| Command                           | Purpose                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run dev`                     | API on :4000 + web on :3000                                                          |
+| `npm test`                        | Server tests (Vitest + Supertest, in-memory MongoDB replica set) + client unit tests |
+| `npm run lint`                    | ESLint, both apps                                                                    |
+| `npm run format` / `format:check` | Prettier                                                                             |
+| `npm run build`                   | Build the web app                                                                    |
+| `npm run superadmin -- <email>`   | Make a user platform super admin (`--demote` to undo)                                |
+
+**Testing without Atlas / in parallel sessions:**
+
+- `CLIENT_URL=http://localhost:<webport> node server/scripts/dev-memory.js <apiport>` runs the API on a throwaway in-memory DB and prints emails to the console.
+- From `client/`, run `NEXT_DIST_DIR=.next-<name> API_URL=http://localhost:<apiport> npx next dev -p <webport>`. The separate build folder stops parallel sessions overwriting each other's build. Delete it when done.
+- Use the in-memory DB for agent and manual testing, not the Atlas dev DB.
 
 Setup: copy `server/.env.example` → `server/.env` (needs `MONGODB_URI`, `BETTER_AUTH_SECRET` ≥ 32 chars) and `client/.env.example` → `client/.env.local`.
 On this dev machine Node resolves DNS via `127.0.0.1`, so Atlas `mongodb+srv` lookups fail with `querySrv ECONNREFUSED`. `server/.env` sets `DNS_SERVERS=192.168.0.1,8.8.8.8`, which `server.js` applies with `dns.setServers`. Leave it unset on Render.
@@ -94,7 +101,13 @@ server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, 
 - **cacheComponents is on:**
   - `useParams` and `useSearchParams` suspend while the page is prerendered, so wrap their components in `<Suspense>` or the build fails.
   - Up to 3 visited routes stay mounted but hidden. Menus and popovers must close when their route is hidden (`Dialog` already does).
-- TanStack Query: no retry on 4xx. Query key for `/me/gyms` is `["me", "gyms"]`.
+- TanStack Query: no retry on 4xx. Shared hooks and keys are in `client/lib/queries.js` (`useMyGyms`, `useGym`, `queryKeys`).
+- `RequireAuth` (`client/components/require-auth.js`) sends signed-out users to `/sign-in?next=...`. Post-auth redirects go through `safeNext` (`components/auth/auth-helpers.js`), so only same-site paths are allowed.
+- **Gym workspace pages (`/g/[gymSlug]/*`):**
+  - The layout always renders `{children}`, as Next 16 instant navigation requires.
+  - **Every page must wrap its content in `<GymPage>`** (`components/shell/`), which handles auth, loading, not-found and errors.
+  - Use `useCurrentGym()` for the gym, role and `hasCapability()`, and `RequireCapability`/`NoAccess` for restricted pages.
+- Client unit tests: `client/lib/__tests__/*.test.mjs` (`node --test`). Root `npm test` runs server and client tests.
 
 - Errors: throw `badRequest/unauthorized/forbidden/notFound/conflict` from `lib/errors.js`. Express 5 catches async throws.
   Response shape: `{ error: { code, message, details } }`.
@@ -118,8 +131,11 @@ server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, 
 - [x] P1-04: super-admin script (`npm run superadmin -- email [--demote]`)
 - [x] P1-05: GitHub Actions CI (`.github/workflows/ci.yml`), green locally, not yet run on GitHub
 - [x] P1-06: client foundation (auth client, API client, UI kit, providers)
+- [x] P1-07: sign-up / sign-in / forgot / reset password pages (`app/(auth)`, `components/auth`)
+- [x] P1-08: home redirect + gym picker, `/onboarding` create gym (`components/home`, `components/onboarding`, `lib/slug.js`)
+- [x] P1-09: gym workspace shell: sidebar, switcher, user menu, trial badge, dashboard/me/settings placeholders (`app/g`, `components/shell`)
 - [ ] **Phase 1 – Auth & multi-tenancy**: _in progress_
   - Done (server): Better Auth setup (`auth/auth.js`, `auth/roles.js`), session/gym/permission middleware, `GET /api/v1/me/gyms`, `GET /api/v1/gyms/:gymSlug`, `gyms_meta` on gym creation, mailer, `BETTER_AUTH_SECRET` now required.
   - Tests: `gyms.test.js`, `tenancy.test.js`, `invitations.test.js`, `permissions.test.js` all pass. Sign-up sends a verification email, so tests find invites with `invitationIdFor(outbox, email)`.
-  - TODO: P1-07 to P1-12 (sign-in/up, onboarding, gym workspace shell, staff/invites page, accept-invitation page, Playwright e2e); update `plan.md` (gyms are created through Better Auth, super admin role is `"admin"`).
+  - TODO: P1-10 (staff/invites page), P1-11 (accept-invitation page), P1-12 (Playwright e2e); update `plan.md` (gyms are created through Better Auth, super admin role is `"admin"`).
 - [ ] Phases 2–8: see plan.md

@@ -25,9 +25,9 @@ The product plan, the "what", is in [plan.md](plan.md). This file is the "how": 
 | P1-04                                            | Super-admin promote script                          | P1-01                      | [x]    |
 | P1-05                                            | CI on GitHub Actions                                | P1-01                      | [x]    |
 | P1-06                                            | Client foundation (auth client, API client, UI kit) | P1-01                      | [x]    |
-| P1-07                                            | Sign up / sign in / reset password pages            | P1-06                      | [ ]    |
-| P1-08                                            | Onboarding: create gym + home redirect              | P1-06                      | [ ]    |
-| P1-09                                            | Gym workspace shell (sidebar, switcher)             | P1-06                      | [ ]    |
+| P1-07                                            | Sign up / sign in / reset password pages            | P1-06                      | [x]    |
+| P1-08                                            | Onboarding: create gym + home redirect              | P1-06                      | [x]    |
+| P1-09                                            | Gym workspace shell (sidebar, switcher)             | P1-06                      | [x]    |
 | P1-10                                            | Staff & invitations page                            | P1-09                      | [ ]    |
 | P1-11                                            | Accept-invitation page                              | P1-07                      | [ ]    |
 | P1-12                                            | Playwright e2e for Phase 1 flow                     | P1-07, P1-08, P1-10, P1-11 | [ ]    |

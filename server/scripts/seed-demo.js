@@ -1,0 +1,63 @@
+/**
+ * Seeds demo data through the API, for local previews of the UI.
+ * Run it only against the throwaway in-memory API (scripts/dev-memory.js), never Atlas.
+ *
+ *   node scripts/seed-demo.js [webOrigin]     (default http://localhost:3000)
+ *
+ * Demo accounts (local test values only):
+ *   owner@demo.test  / demo-pass-123  owner of "Iron Temple" and "Beach Body"
+ *   member@demo.test / demo-pass-123  member of "Iron Temple"
+ */
+const WEB = process.argv[2] ?? "http://localhost:3000";
+const PASSWORD = "demo-pass-123";
+
+function client() {
+  let cookie = "";
+  return async (method, path, body) => {
+    const res = await fetch(WEB + path, {
+      method,
+      headers: {
+        Origin: WEB,
+        "Content-Type": "application/json",
+        ...(cookie && { Cookie: cookie }),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const set = res.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    if (set) cookie = set;
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${JSON.stringify(json)}`);
+    return json;
+  };
+}
+
+const owner = client();
+const member = client();
+
+await owner("POST", "/api/auth/sign-up/email", {
+  name: "Olivia Owner",
+  email: "owner@demo.test",
+  password: PASSWORD,
+});
+const iron = await owner("POST", "/api/auth/organization/create", {
+  name: "Iron Temple",
+  slug: "iron-temple",
+});
+await owner("POST", "/api/auth/organization/create", { name: "Beach Body", slug: "beach-body" });
+
+await member("POST", "/api/auth/sign-up/email", {
+  name: "Max Member",
+  email: "member@demo.test",
+  password: PASSWORD,
+});
+const invite = await owner("POST", "/api/auth/organization/invite-member", {
+  email: "member@demo.test",
+  role: "member",
+  organizationId: iron.id,
+});
+await member("POST", "/api/auth/organization/accept-invitation", { invitationId: invite.id });
+
+console.log("Demo data ready: owner@demo.test and member@demo.test (see this file for details).");

@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "superadmin": "node --env-file=.env scripts/make-superadmin.js"
+    "superadmin": "node --env-file=.env scripts/make-superadmin.js",
+    "dev:memory": "node scripts/dev-memory.js"
   },
   "dependencies": {
     "better-auth": "^1.7.30",
