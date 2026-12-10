@@ -10,6 +10,9 @@ import { api } from "@/lib/api";
 export const queryKeys = {
   myGyms: ["me", "gyms"],
   gym: (slug) => ["gyms", slug],
+  invitation: (id) => ["invitations", id],
+  staffMembers: (slug) => ["gyms", slug, "staff", "members"],
+  staffInvitations: (slug) => ["gyms", slug, "staff", "invitations"],
 };
 
 /** Gyms the signed-in user belongs to: [{ id, name, slug, logo, role }]. */

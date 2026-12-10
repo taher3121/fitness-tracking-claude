@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Dumbbell, Plus } from "lucide-react";
-import { signOut } from "@/lib/auth-client";
 import { Badge, Button, Card, buttonVariants } from "@/components/ui";
+import { useSignOut } from "@/components/shell/use-sign-out";
 
 export const ROLE_LABELS = {
   owner: "Owner",
@@ -16,14 +14,7 @@ export const ROLE_LABELS = {
 
 /** Shown on "/" when the signed-in user belongs to more than one gym. */
 export function GymPicker({ gyms, userName }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-
-  async function handleSignOut() {
-    await signOut();
-    queryClient.clear();
-    router.replace("/");
-  }
+  const { signOut: handleSignOut, signingOut } = useSignOut();
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-6 py-12">
@@ -32,7 +23,7 @@ export function GymPicker({ gyms, userName }) {
           <Dumbbell className="size-5 text-brand" aria-hidden />
           GymOS
         </span>
-        <Button variant="ghost" size="sm" onClick={handleSignOut}>
+        <Button variant="ghost" size="sm" onClick={handleSignOut} loading={signingOut}>
           Sign out
         </Button>
       </header>

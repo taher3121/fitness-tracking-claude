@@ -7,6 +7,9 @@
  * Demo accounts (local test values only):
  *   owner@demo.test  / demo-pass-123  owner of "Iron Temple" and "Beach Body"
  *   member@demo.test / demo-pass-123  member of "Iron Temple"
+ *   staff@demo.test  / demo-pass-123  staff of "Iron Temple"
+ *   trainer@demo.test / demo-pass-123 trainer of "Iron Temple"
+ * Also creates a pending trainer invitation for newcoach@demo.test (no account).
  */
 const WEB = process.argv[2] ?? "http://localhost:3000";
 const PASSWORD = "demo-pass-123";
@@ -60,4 +63,27 @@ const invite = await owner("POST", "/api/auth/organization/invite-member", {
 });
 await member("POST", "/api/auth/organization/accept-invitation", { invitationId: invite.id });
 
-console.log("Demo data ready: owner@demo.test and member@demo.test (see this file for details).");
+// Staff and trainer, so every role has a demo account.
+for (const [name, email, role] of [
+  ["Sam Staff", "staff@demo.test", "staff"],
+  ["Tara Trainer", "trainer@demo.test", "trainer"],
+]) {
+  const user = client();
+  await user("POST", "/api/auth/sign-up/email", { name, email, password: PASSWORD });
+  const inv = await owner("POST", "/api/auth/organization/invite-member", {
+    email,
+    role,
+    organizationId: iron.id,
+  });
+  await user("POST", "/api/auth/organization/accept-invitation", { invitationId: inv.id });
+}
+
+// A pending invitation (shown on the Staff page; its link opens the accept-invitation page).
+const pending = await owner("POST", "/api/auth/organization/invite-member", {
+  email: "newcoach@demo.test",
+  role: "trainer",
+  organizationId: iron.id,
+});
+
+console.log("Demo data ready. Accounts are listed at the top of this file.");
+console.log(`Pending invitation link: ${WEB}/accept-invitation/${pending.id}`);

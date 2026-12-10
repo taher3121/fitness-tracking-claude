@@ -31,7 +31,8 @@ Multi-gym fitness SaaS (working name **GymOS**). Gym owners pay a monthly subscr
 
 - `CLIENT_URL=http://localhost:<webport> node server/scripts/dev-memory.js <apiport>` runs the API on a throwaway in-memory DB and prints emails to the console.
 - From `client/`, run `NEXT_DIST_DIR=.next-<name> API_URL=http://localhost:<apiport> npx next dev -p <webport>`. The separate build folder stops parallel sessions overwriting each other's build. Delete it when done.
-- Use the in-memory DB for agent and manual testing, not the Atlas dev DB.
+- Use the in-memory DB for agent and manual testing, not the Atlas dev DB. Seed every role with `node server/scripts/seed-demo.js <webOrigin>`; accounts are listed at the top of that file.
+- Browser cookies are shared across ports on the same host. For parallel browser testing use `127.0.0.1:<port>` instead of `localhost`, so sessions don't sign each other out.
 
 Setup: copy `server/.env.example` → `server/.env` (needs `MONGODB_URI`, `BETTER_AUTH_SECRET` ≥ 32 chars) and `client/.env.example` → `client/.env.local`.
 On this dev machine Node resolves DNS via `127.0.0.1`, so Atlas `mongodb+srv` lookups fail with `querySrv ECONNREFUSED`. `server/.env` sets `DNS_SERVERS=192.168.0.1,8.8.8.8`, which `server.js` applies with `dns.setServers`. Leave it unset on Render.
@@ -107,7 +108,9 @@ server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, 
   - The layout always renders `{children}`, as Next 16 instant navigation requires.
   - **Every page must wrap its content in `<GymPage>`** (`components/shell/`), which handles auth, loading, not-found and errors.
   - Use `useCurrentGym()` for the gym, role and `hasCapability()`, and `RequireCapability`/`NoAccess` for restricted pages.
-- Client unit tests: `client/lib/__tests__/*.test.mjs` (`node --test`). Root `npm test` runs server and client tests.
+- Client unit tests: `client/lib/__tests__/*.test.mjs` and `client/components/**/__tests__/*.test.mjs` (`node --test`, so use relative imports, not `@/`). Root `npm test` runs server and client tests.
+- Sign out with `useSignOut()` (`components/shell/use-sign-out.js`). It does a full reload to `/sign-in`, because Better Auth's session store stays stale briefly after `signOut()`.
+- Invitation ids are 32-character random strings, not ObjectIds. `cancelPendingInvitationsOnReInvite` is on, so re-inviting an email replaces its pending invitation.
 
 - Errors: throw `badRequest/unauthorized/forbidden/notFound/conflict` from `lib/errors.js`. Express 5 catches async throws.
   Response shape: `{ error: { code, message, details } }`.
@@ -134,8 +137,11 @@ server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, 
 - [x] P1-07: sign-up / sign-in / forgot / reset password pages (`app/(auth)`, `components/auth`)
 - [x] P1-08: home redirect + gym picker, `/onboarding` create gym (`components/home`, `components/onboarding`, `lib/slug.js`)
 - [x] P1-09: gym workspace shell: sidebar, switcher, user menu, trial badge, dashboard/me/settings placeholders (`app/g`, `components/shell`)
+- [x] Visual-review fixes: sign out lands on `/sign-in` (`useSignOut`, full reload), role-aware dashboard, trial badge only with `gym:manage`
+- [x] P1-10: staff & invitations page (`app/g/[gymSlug]/staff`, `components/staff`) using Better Auth org endpoints
+- [x] P1-11: accept-invitation page (`app/accept-invitation/[id]`, `components/invitations`)
 - [ ] **Phase 1 – Auth & multi-tenancy**: _in progress_
   - Done (server): Better Auth setup (`auth/auth.js`, `auth/roles.js`), session/gym/permission middleware, `GET /api/v1/me/gyms`, `GET /api/v1/gyms/:gymSlug`, `gyms_meta` on gym creation, mailer, `BETTER_AUTH_SECRET` now required.
   - Tests: `gyms.test.js`, `tenancy.test.js`, `invitations.test.js`, `permissions.test.js` all pass. Sign-up sends a verification email, so tests find invites with `invitationIdFor(outbox, email)`.
-  - TODO: P1-10 (staff/invites page), P1-11 (accept-invitation page), P1-12 (Playwright e2e); update `plan.md` (gyms are created through Better Auth, super admin role is `"admin"`).
+  - TODO: P1-12 (Playwright e2e); update `plan.md` (gyms are created through Better Auth, super admin role is `"admin"`).
 - [ ] Phases 2–8: see plan.md

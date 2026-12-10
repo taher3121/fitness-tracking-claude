@@ -1,30 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { ChevronsUpDown, LogOut } from "lucide-react";
-import { signOut, useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "./menu";
+import { useSignOut } from "./use-sign-out";
 
 /** Signed-in user's name/email with a sign-out action. */
 export function UserMenu() {
   const { data: session } = useSession();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const [signingOut, setSigningOut] = useState(false);
+  const { signOut: handleSignOut, signingOut } = useSignOut();
   const user = session?.user;
-
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      router.replace("/sign-in");
-      // Drop every cached response so the next user never sees this user's data.
-      queryClient.clear();
-    }
-  };
 
   return (
     <Menu

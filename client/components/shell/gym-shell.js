@@ -110,7 +110,7 @@ function WorkspaceLayout({ children }) {
             <MenuIcon className="size-5" aria-hidden />
           </Button>
           <span className="min-w-0 flex-1 truncate font-semibold">{gym.name}</span>
-          <TrialBadge gym={gym} />
+          <TrialBadge />
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>

@@ -77,11 +77,10 @@ function NavLinks({ onNavigate }) {
 
 /** Sidebar contents, shared by the desktop sidebar and the mobile drawer. */
 export function SidebarContent({ onNavigate }) {
-  const { gym } = useCurrentGym();
   return (
     <div className="flex h-full flex-col gap-4 p-3">
       <GymSwitcher onNavigate={onNavigate} />
-      <TrialBadge gym={gym} className="self-start" />
+      <TrialBadge className="self-start" />
       <div className="flex-1 overflow-y-auto">
         <NavLinks onNavigate={onNavigate} />
       </div>

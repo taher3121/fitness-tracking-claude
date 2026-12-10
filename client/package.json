@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/__tests__/*.test.mjs"
+    "test": "node --test \"lib/__tests__/*.test.mjs\" \"components/**/__tests__/*.test.mjs\""
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",
