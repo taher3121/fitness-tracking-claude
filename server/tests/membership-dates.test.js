@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, diffDays, formatDay, parseDay, todayIn } from "../src/lib/dates.js";
+import { addDays, diffDays, formatDay, parseDay, startOfDayIn, todayIn } from "../src/lib/dates.js";
 import {
   endDateFor,
   frozenDays,
@@ -25,6 +25,15 @@ describe("day helpers", () => {
     expect(formatDay(todayIn("Asia/Dhaka", now))).toBe("2026-03-11"); // UTC+6
     expect(formatDay(todayIn("America/Los_Angeles", now))).toBe("2026-03-10");
     expect(formatDay(todayIn("Not/AZone", now))).toBe("2026-03-10"); // falls back to UTC
+  });
+
+  it("finds the instant a local day starts, across DST changes", () => {
+    const iso = (day, tz) => startOfDayIn(d(day), tz).toISOString();
+    expect(iso("2026-03-11", "UTC")).toBe("2026-03-11T00:00:00.000Z");
+    expect(iso("2026-03-11", "Asia/Dhaka")).toBe("2026-03-10T18:00:00.000Z"); // UTC+6
+    expect(iso("2026-03-08", "America/New_York")).toBe("2026-03-08T05:00:00.000Z"); // EST, DST day
+    expect(iso("2026-03-09", "America/New_York")).toBe("2026-03-09T04:00:00.000Z"); // EDT
+    expect(iso("2026-03-11", "Not/AZone")).toBe("2026-03-11T00:00:00.000Z");
   });
 });
 

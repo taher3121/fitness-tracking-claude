@@ -33,3 +33,9 @@ Loaded when working under `server/`. The multi-tenancy rules in the root `CLAUDE
 - Membership `startDate` and `endDate` are both inclusive. Stored status is `active | frozen | canceled | expired`; `scheduled` is computed (`statusOn`), so always read status through it.
 - Scheduled jobs live in `src/jobs/` (registered in `JOBS`). Every job must be idempotent: it runs at boot and on its schedule, and Render may run more than one instance. `JOBS_ENABLED=false` turns them off.
 - Member data hanging off a member (memberships, later payments) must be read through `memberScopeFor(req)` (`modules/members/scope.js`), so trainers only see their assigned members.
+
+## Money
+
+- Amounts are integers in minor units (`4999` = 49.99), everywhere. Currency is per gym (`gyms_meta.currency`).
+- Payments are append-only: never update or delete one (a future refund/void will be a new record).
+- Per-gym sequences such as receipt numbers come from `nextSequence` (`lib/counters.js`), never from counting documents.

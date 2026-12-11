@@ -40,3 +40,41 @@ export function todayIn(timeZone = "UTC", now = new Date()) {
   const get = (type) => parts.find((p) => p.type === type).value;
   return parseDay(`${get("year")}-${get("month")}-${get("day")}`);
 }
+
+/** Milliseconds the timezone is ahead of UTC at `instant`. */
+function offsetMs(timeZone, instant) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(instant);
+  const get = (type) => Number(parts.find((p) => p.type === type).value);
+  const asUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour"),
+    get("minute"),
+    get("second"),
+  );
+  return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/**
+ * The instant a calendar day begins in a timezone (e.g. the gym's), for filtering
+ * timestamps by local day: [startOfDayIn(from), startOfDayIn(to + 1 day)).
+ */
+export function startOfDayIn(day, timeZone = "UTC") {
+  try {
+    const guess = new Date(day.getTime() - offsetMs(timeZone, day));
+    // Correct once more in case a DST change falls between the guess and midnight.
+    return new Date(day.getTime() - offsetMs(timeZone, guess));
+  } catch {
+    return day; // unknown timezone: UTC
+  }
+}

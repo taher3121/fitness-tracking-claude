@@ -177,4 +177,64 @@ describe("tenancy isolation", () => {
       expect(res.status).toBe(400);
     });
   });
+
+  describe("payments", () => {
+    let bobMemberId, bobMembershipId, bobPaymentId, aliceMemberId;
+    const A = "/api/v1/gyms/gym-a";
+    const B = "/api/v1/gyms/gym-b";
+
+    beforeAll(async () => {
+      const plan = (
+        await bob.api.post(`${B}/membership-plans`, {
+          name: "Pay Plan",
+          durationDays: 30,
+          price: 900,
+        })
+      ).body.plan;
+      bobMemberId = (await bob.api.post(`${B}/members`, { name: "Bob Payer" })).body.member.id;
+      bobMembershipId = (
+        await bob.api.post(`${B}/members/${bobMemberId}/memberships`, { planId: plan.id })
+      ).body.membership.id;
+      bobPaymentId = (
+        await bob.api.post(`${B}/members/${bobMemberId}/payments`, { amount: 900, method: "cash" })
+      ).body.payment.id;
+      aliceMemberId = (await alice.api.post(`${A}/members`, { name: "Alice Payer" })).body.member
+        .id;
+    });
+
+    it("hides gym B's payment routes behind 404", async () => {
+      expect((await alice.api.get(`${B}/payments`)).status).toBe(404);
+      expect((await alice.api.get(`${B}/payments/${bobPaymentId}`)).status).toBe(404);
+      expect((await alice.api.get(`${B}/members/${bobMemberId}/dues`)).status).toBe(404);
+    });
+
+    it("cannot read, list or pay gym B's records through gym A", async () => {
+      expect((await alice.api.get(`${A}/payments/${bobPaymentId}`)).status).toBe(404);
+      expect((await alice.api.get(`${A}/members/${bobMemberId}/dues`)).status).toBe(404);
+      const list = await alice.api.get(`${A}/payments?memberId=${bobMemberId}`);
+      expect(list.body).toMatchObject({ payments: [], total: 0, totalAmount: 0 });
+      const res = await alice.api.post(`${A}/members/${bobMemberId}/payments`, {
+        amount: 1,
+        method: "cash",
+      });
+      expect(res.status).toBe(404);
+    });
+
+    it("cannot link a gym A payment to gym B's membership", async () => {
+      const res = await alice.api.post(`${A}/members/${aliceMemberId}/payments`, {
+        amount: 1,
+        method: "cash",
+        membershipId: bobMembershipId,
+      });
+      expect(res.status).toBe(400);
+    });
+
+    it("keeps receipt numbers separate per gym", async () => {
+      const res = await alice.api.post(`${A}/members/${aliceMemberId}/payments`, {
+        amount: 1,
+        method: "cash",
+      });
+      expect(res.body.payment.receiptNo).toBe("GA-000001");
+    });
+  });
 });

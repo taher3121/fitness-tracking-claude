@@ -5,7 +5,9 @@ import { requirePermission } from "../src/middleware/gym.js";
 
 describe("permissions", () => {
   it("matches the roles table in plan.md", () => {
-    expect(capabilitiesFor("owner")).toHaveLength(9);
+    expect(capabilitiesFor("owner")).toHaveLength(10);
+    expect(can("staff", "payments:read")).toBe(true);
+    expect(can("trainer", "payments:read")).toBe(false);
     expect(can("staff", "members:read_all")).toBe(true);
     expect(can("trainer", "members:read_all")).toBe(false);
     expect(can("staff", "members:write")).toBe(true);
