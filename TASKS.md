@@ -395,6 +395,10 @@ Every API task here: module in `server/src/modules/<name>/` (routes, repo, schem
 
 - `express-rate-limit` (stricter on check-in and auth), helmet CSP for the API, request size limits, zod on every input, `$`-key stripping, security headers on Next.
 - **Validate:** `npm audit` is clean. A rate-limit test. Manual review of every route's permission.
+- Known races left from Phase 2 (fix with a MongoDB transaction, or a conditional update):
+  - Unfreezing a membership (`memberships/routes.js`) shifts later periods, then updates the frozen one, as two writes. If the second fails, later periods have moved but the end date hasn't.
+  - The "no overpaying" check on a membership payment (`payments/routes.js`) reads what's due and then inserts. Two simultaneous payments can together exceed the amount due.
+  - Assigning or renewing a membership checks for overlap and then inserts. Two simultaneous requests could both pass.
 
 #### P8-02 Audit logs
 
