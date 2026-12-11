@@ -2,11 +2,7 @@
 
 Loaded when working under `client/`. Repo-wide rules are in the root `CLAUDE.md`; Next.js 16 API changes are in `AGENTS.md`.
 
-- `client/lib/`:
-  - `auth-client.js`: `authClient`, `signIn`, `signUp`, `signOut`, `useSession`, `organization`.
-  - `api.js`: `api.get/post/put/patch/delete`. It throws `ApiError {status, code, message, details}`, and `isClientError()` tells you if it's a 4xx.
-  - `permissions.js`: mirrors the server map, so keep the two in sync.
-  - `nav.js`, `utils.js` (`cn`).
+- `client/lib/permissions.js` mirrors the server map, so keep the two in sync.
 - UI kit is in `client/components/ui/`, re-exported from `index.js`. `Button`/`buttonVariants` are server-safe for styling `<Link>`. `Dialog` (native `<dialog>`) and `Providers` are client components.
 - Auth calls go to the website's own origin (`/api/auth`, proxied to Express). Only call auth from client effects or event handlers, never during server rendering.
 - **cacheComponents is on:**

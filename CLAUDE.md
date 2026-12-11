@@ -21,15 +21,9 @@ Multi-gym fitness SaaS (working name **GymOS**). Gym owners pay a monthly subscr
 
 Scripts are in the root `package.json` (`dev`, `test`, `lint`, `format`, `build`, `e2e`, `superadmin`); run them from the repo root.
 
-**Testing without Atlas / in parallel sessions:**
-
-- `CLIENT_URL=http://localhost:<webport> node server/scripts/dev-memory.js <apiport>` runs the API on a throwaway in-memory DB and prints emails to the console.
-- From `client/`, run `NEXT_DIST_DIR=.next-<name> API_URL=http://localhost:<apiport> npx next dev -p <webport>`. The separate build folder stops parallel sessions overwriting each other's build. Delete it when done.
-- Use the in-memory DB for agent and manual testing, not the Atlas dev DB. Seed every role with `node server/scripts/seed-demo.js <webOrigin>`; accounts are listed at the top of that file.
-- Browser cookies are shared across ports on the same host. For parallel browser testing use `127.0.0.1:<port>` instead of `localhost`, so sessions don't sign each other out.
+Use the in-memory DB for agent and manual testing, never the Atlas dev DB. How to run it, seed it and test in parallel sessions is in the `local-testing` skill (`.claude/skills/local-testing/SKILL.md`).
 
 Setup: copy `server/.env.example` → `server/.env` (needs `MONGODB_URI`, `BETTER_AUTH_SECRET` ≥ 32 chars) and `client/.env.example` → `client/.env.local`.
-On this dev machine Node resolves DNS via `127.0.0.1`, so Atlas `mongodb+srv` lookups fail with `querySrv ECONNREFUSED`. `server/.env` sets `DNS_SERVERS=192.168.0.1,8.8.8.8`, which `server.js` applies with `dns.setServers`. Leave it unset on Render.
 Never print or echo `MONGODB_URI` (it contains the password).
 
 ## Architecture
@@ -61,9 +55,9 @@ Never print or echo `MONGODB_URI` (it contains the password).
 - [x] **Phase 0 – Setup** and **Phase 1 – Auth & multi-tenancy** complete (per-task status in TASKS.md). Atlas dev DB: `fitness_saas_dev`.
 - CI workflow (`.github/workflows/ci.yml`) is green locally but has not run on GitHub yet.
 - [ ] **Phase 2 – Members, memberships, payments**: _in progress_
-  - [x] P2-01: member profiles API (`modules/members`): list (`?q&status&trainerId&page&limit`), get, create, PATCH, `POST /:id/archive` + `/:id/restore` (soft delete). Assigned trainer must hold `plans:manage` in the gym.
-  - [x] P2-02: membership plans API (`modules/membership-plans`): list (`?active=true|false`, returns gym `currency`), get, create, PATCH. Price is integer minor units. Names unique per gym (case-insensitive, 409). No delete: PATCH `{ active: false }`. Read `members:read`, write `gym:manage`.
-  - [x] P2-03: memberships API (`modules/memberships`): one document per paid period, with plan name, length and amount copied from the plan. `GET/POST /members/:memberId/memberships`, `GET /memberships/:id`, `POST /memberships/:id/{renew,freeze,unfreeze,cancel}`. Overlapping periods answer 409. Hourly idempotent expiry job in `src/jobs/` (`JOBS_ENABLED`).
-  - [x] P2-04: payments API (`modules/payments`): `POST /members/:memberId/payments`, `GET /members/:memberId/dues`, `GET /payments` (`?memberId&method&from&to&page&limit`, returns `totalAmount`), `GET /payments/:id` (receipt data). New capability `payments:read` (owner, staff). Append-only, no edit or delete. Receipt numbers per gym like `IT-000123`. A payment linked to a membership can't exceed what's due on it.
-  - [x] P2-10: trainer scope. New capability `members:read_all` (owner, staff). Without it, member reads are limited in the repo (`viewerScope`) to `assignedTrainerId = own userId`; any other id answers 404. `permissions.test.js` now checks the client mirror matches the server map.
+  - [x] P2-01: member profiles API (`modules/members`)
+  - [x] P2-02: membership plans API (`modules/membership-plans`)
+  - [x] P2-03: memberships API + expiry job (`modules/memberships`, `src/jobs/`)
+  - [x] P2-04: payments API + receipts (`modules/payments`)
+  - [x] P2-10: trainer scope (`members:read_all`, `viewerScope`)
 - [ ] Phases 3–8: see plan.md

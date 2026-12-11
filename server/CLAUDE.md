@@ -7,6 +7,7 @@ Loaded when working under `server/`. The multi-tenancy rules in the root `CLAUDE
 - The adapter stores ids as **ObjectId** in `_id` and in references (`userId`, `organizationId`), and returns hex strings in API responses.
 - Collections it owns: `user`, `session`, `account`, `verification`, `organization`, `member`, `invitation`.
 - Transactions are on. Tests use `MongoMemoryReplSet` so they behave like Atlas.
+- On this dev machine Node resolves DNS via `127.0.0.1`, so Atlas `mongodb+srv` lookups fail with `querySrv ECONNREFUSED`. `server/.env` sets `DNS_SERVERS=192.168.0.1,8.8.8.8`, which `server.js` applies with `dns.setServers`. Leave it unset on Render.
 - Super admin = `user.role === "admin"` (admin plugin's default admin role).
 - Gyms are created with `POST /api/auth/organization/create`. The `afterCreateOrganization` hook inserts `gyms_meta` (Pro plan, `trialing`, 14 days).
 - Invites go through Better Auth (`invite-member` / `accept-invitation`). Only `owner` has org-management rights (`server/src/auth/roles.js`).
