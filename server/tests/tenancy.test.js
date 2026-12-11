@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createGym, setupTestApp, signUp } from "./helpers/app.js";
+import { createGym, joinGym, setupTestApp, signUp } from "./helpers/app.js";
 
 /**
  * Tenancy isolation: a user of gym A must never see or change gym B.
@@ -44,5 +44,46 @@ describe("tenancy isolation", () => {
       `/api/auth/organization/list-members?organizationId=${gymB.id}`,
     );
     expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+
+  describe("member profiles", () => {
+    let bobMemberId, bobTrainer;
+    const A = "/api/v1/gyms/gym-a/members";
+    const B = "/api/v1/gyms/gym-b/members";
+
+    beforeAll(async () => {
+      const res = await bob.api.post(B, { name: "Bobs Member", email: "bm@b.test" });
+      bobMemberId = res.body.member.id;
+      await alice.api.post(A, { name: "Alices Member" });
+      bobTrainer = await joinGym(ctx, bob.api, gymB.id, { email: "bt@b.test", role: "trainer" });
+    });
+
+    it("hides gym B's member routes behind 404", async () => {
+      expect((await alice.api.get(B)).status).toBe(404);
+      expect((await alice.api.get(`${B}/${bobMemberId}`)).status).toBe(404);
+      expect((await alice.api.post(B, { name: "Intruder" })).status).toBe(404);
+    });
+
+    it("does not list gym B's members in gym A", async () => {
+      const res = await alice.api.get(A);
+      expect(res.body.members.map((m) => m.name)).toEqual(["Alices Member"]);
+      const search = await alice.api.get(`${A}?q=bm@b.test`);
+      expect(search.body.members).toEqual([]);
+    });
+
+    it("cannot read, edit, archive or restore gym B's member by id through gym A", async () => {
+      expect((await alice.api.get(`${A}/${bobMemberId}`)).status).toBe(404);
+      expect((await alice.api.patch(`${A}/${bobMemberId}`, { name: "Hacked" })).status).toBe(404);
+      expect((await alice.api.post(`${A}/${bobMemberId}/archive`)).status).toBe(404);
+      expect((await alice.api.post(`${A}/${bobMemberId}/restore`)).status).toBe(404);
+
+      const res = await bob.api.get(`${B}/${bobMemberId}`);
+      expect(res.body.member).toMatchObject({ name: "Bobs Member", status: "active" });
+    });
+
+    it("cannot assign gym B's trainer to a gym A member", async () => {
+      const res = await alice.api.post(A, { name: "X", assignedTrainerId: bobTrainer.user.id });
+      expect(res.status).toBe(400);
+    });
   });
 });

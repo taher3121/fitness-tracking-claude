@@ -78,8 +78,9 @@ server/src/
   modules/index.js  MODULES registry: the one list of feature modules
   modules/<feature>/ index.js (module definition), routes.js, repo.js (+ service.js, schema.js)
   lib/superadmin.js promote/demote platform admin (used by scripts/make-superadmin.js)
+  lib/ids.js        parseObjectId (null if invalid → answer 404), escapeRegex (search)
 server/scripts/     make-superadmin.js
-server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, invitationIdFor), setup/
+server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, joinGym, invitationIdFor), setup/
 ```
 
 ### Adding a feature module (server)
@@ -143,7 +144,6 @@ server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, 
 - [x] P1-11: accept-invitation page (`app/accept-invitation/[id]`, `components/invitations`)
 - [x] P1-12: Playwright e2e of the Phase 1 journey (`e2e/`, `playwright.config.js`), also a CI job
 - [x] **Phase 1 complete**
-- [ ] **Phase 1 – Auth & multi-tenancy**: _in progress_
-  - Done (server): Better Auth setup (`auth/auth.js`, `auth/roles.js`), session/gym/permission middleware, `GET /api/v1/me/gyms`, `GET /api/v1/gyms/:gymSlug`, `gyms_meta` on gym creation, mailer, `BETTER_AUTH_SECRET` now required.
-  - Tests: `gyms.test.js`, `tenancy.test.js`, `invitations.test.js`, `permissions.test.js` all pass. Sign-up sends a verification email, so tests find invites with `invitationIdFor(outbox, email)`.
-- [ ] Phases 2–8: see plan.md
+- [ ] **Phase 2 – Members, memberships, payments**: _in progress_
+  - [x] P2-01: member profiles API (`modules/members`): list (`?q&status&trainerId&page&limit`), get, create, PATCH, `POST /:id/archive` + `/:id/restore` (soft delete). Assigned trainer must hold `plans:manage` in the gym. Trainers still see all members until P2-10.
+- [ ] Phases 3–8: see plan.md

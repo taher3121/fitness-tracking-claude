@@ -51,6 +51,9 @@ export async function signUp(app, { name, email, password = "password123" }) {
   const api = {
     get: (url) => call("get", url),
     post: (url, body) => call("post", url).send(body ?? {}),
+    put: (url, body) => call("put", url).send(body ?? {}),
+    patch: (url, body) => call("patch", url).send(body ?? {}),
+    delete: (url) => call("delete", url),
   };
   const res = await api.post("/api/auth/sign-up/email", { name, email, password });
   if (res.status !== 200) throw new Error(`sign-up failed: ${res.status} ${res.text}`);
@@ -68,4 +71,22 @@ export function invitationIdFor(outbox, email) {
   const mail = outbox.findLast((m) => m.to === email && /accept-invitation\//.test(m.text));
   if (!mail) throw new Error(`no invitation email for ${email}`);
   return mail.text.match(/accept-invitation\/(\w+)/)[1];
+}
+
+/**
+ * Signs up a new user and adds them to the gym with `role`, through a real invitation
+ * sent by the gym owner (`ownerApi`). Returns the signed-in user.
+ */
+export async function joinGym(ctx, ownerApi, gymId, { email, role, name = email }) {
+  const invite = await ownerApi.post("/api/auth/organization/invite-member", {
+    email,
+    role,
+    organizationId: gymId,
+  });
+  if (invite.status !== 200) throw new Error(`invite failed: ${invite.status} ${invite.text}`);
+  const invitationId = invitationIdFor(ctx.outbox, email);
+  const user = await signUp(ctx.app, { name, email });
+  const accept = await user.api.post("/api/auth/organization/accept-invitation", { invitationId });
+  if (accept.status !== 200) throw new Error(`accept failed: ${accept.status} ${accept.text}`);
+  return user;
 }

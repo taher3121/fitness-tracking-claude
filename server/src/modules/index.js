@@ -13,5 +13,6 @@
  * Inside mount(), use paths relative to the gym, e.g. gymRouter.use("/members", router).
  */
 import gyms from "./gyms/index.js";
+import members from "./members/index.js";
 
-export const MODULES = [gyms];
+export const MODULES = [gyms, members];
