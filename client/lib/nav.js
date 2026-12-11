@@ -18,6 +18,13 @@ export const NAV_ITEMS = [
     capability: null,
     section: "gym",
   },
+  {
+    href: "members",
+    label: "Members",
+    icon: "UsersRound",
+    capability: "members:read",
+    section: "gym",
+  },
   { href: "staff", label: "Staff", icon: "Users", capability: "gym:manage", section: "gym" },
   {
     href: "settings",

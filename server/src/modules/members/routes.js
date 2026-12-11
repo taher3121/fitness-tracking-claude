@@ -13,6 +13,33 @@ import { createMemberSchema, listMembersQuery, updateMemberSchema } from "./sche
  * Read: members:read. Without members:read_all (trainers), only members assigned to the
  * viewer are visible; any other id answers 404. Write: members:write. Archive is a soft delete.
  */
+/**
+ * /api/v1/gyms/:gymSlug/trainers — people a member can be assigned to (members:read).
+ * Coaching roles are those holding plans:manage (trainers and owners).
+ */
+export function createTrainerRoutes({ db }) {
+  const router = Router({ mergeParams: true });
+  const coachingRoles = ["owner", "staff", "trainer", "member"].filter((r) =>
+    can(r, "plans:manage"),
+  );
+
+  router.get("/", requirePermission("members:read"), async (req, res) => {
+    const rows = await db
+      .collection("member")
+      .aggregate([
+        { $match: { organizationId: req.gym.id, role: { $in: coachingRoles } } },
+        { $lookup: { from: "user", localField: "userId", foreignField: "_id", as: "user" } },
+        { $unwind: "$user" },
+        { $sort: { "user.name": 1 } },
+        { $project: { _id: 0, id: { $toString: "$userId" }, name: "$user.name", role: 1 } },
+      ])
+      .toArray();
+    res.json({ trainers: rows });
+  });
+
+  return router;
+}
+
 export function createMemberRoutes({ db, gyms }) {
   const router = Router({ mergeParams: true });
   const members = createMemberRepo(db);

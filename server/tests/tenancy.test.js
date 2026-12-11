@@ -81,6 +81,12 @@ describe("tenancy isolation", () => {
       expect(res.body.member).toMatchObject({ name: "Bobs Member", status: "active" });
     });
 
+    it("lists only gym A's trainers", async () => {
+      expect((await alice.api.get("/api/v1/gyms/gym-b/trainers")).status).toBe(404);
+      const res = await alice.api.get("/api/v1/gyms/gym-a/trainers");
+      expect(res.body.trainers.map((t) => t.id)).toEqual([alice.user.id]);
+    });
+
     it("cannot assign gym B's trainer to a gym A member", async () => {
       const res = await alice.api.post(A, { name: "X", assignedTrainerId: bobTrainer.user.id });
       expect(res.status).toBe(400);

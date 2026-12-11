@@ -189,6 +189,25 @@ describe("member profiles API", () => {
     });
   });
 
+  describe("trainers list", () => {
+    it("lists the people members can be assigned to (trainers and owners), by name", async () => {
+      const res = await staff.api.get("/api/v1/gyms/iron-temple/trainers");
+      expect(res.status).toBe(200);
+      const byId = Object.fromEntries(res.body.trainers.map((t) => [t.id, t]));
+      expect(byId[trainer.user.id]).toMatchObject({ name: "tom@a.test", role: "trainer" });
+      expect(byId[owner.user.id]).toMatchObject({ name: "Olivia Owner", role: "owner" });
+      expect(byId[staff.user.id]).toBeUndefined();
+      expect(byId[member.user.id]).toBeUndefined();
+      const names = res.body.trainers.map((t) => t.name);
+      expect(names).toEqual([...names].sort());
+    });
+
+    it("needs members:read", async () => {
+      expect((await trainer.api.get("/api/v1/gyms/iron-temple/trainers")).status).toBe(200);
+      expect((await member.api.get("/api/v1/gyms/iron-temple/trainers")).status).toBe(403);
+    });
+  });
+
   describe("trainer scope (assigned members only)", () => {
     let mine, theirs, unassigned, otherTrainer;
 

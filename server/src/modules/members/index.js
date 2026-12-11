@@ -1,5 +1,5 @@
 import { COLLECTION, NAME_COLLATION } from "./repo.js";
-import { createMemberRoutes } from "./routes.js";
+import { createMemberRoutes, createTrainerRoutes } from "./routes.js";
 
 /** Members module: member profiles (people who train at the gym), with or without an app login. */
 export default {
@@ -25,5 +25,6 @@ export default {
   },
   mount(gymRouter, deps) {
     gymRouter.use("/members", createMemberRoutes(deps));
+    gymRouter.use("/trainers", createTrainerRoutes(deps));
   },
 };

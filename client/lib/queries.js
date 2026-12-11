@@ -13,6 +13,13 @@ export const queryKeys = {
   invitation: (id) => ["invitations", id],
   staffMembers: (slug) => ["gyms", slug, "staff", "members"],
   staffInvitations: (slug) => ["gyms", slug, "staff", "invitations"],
+  // Everything under members (lists, one member, their memberships and payments).
+  membersAll: (slug) => ["gyms", slug, "members"],
+  members: (slug, query) => ["gyms", slug, "members", "list", query],
+  member: (slug, id) => ["gyms", slug, "members", id],
+  memberships: (slug, memberId) => ["gyms", slug, "members", memberId, "memberships"],
+  memberPayments: (slug, memberId) => ["gyms", slug, "members", memberId, "payments"],
+  trainers: (slug) => ["gyms", slug, "trainers"],
 };
 
 /** Gyms the signed-in user belongs to: [{ id, name, slug, logo, role }]. */
