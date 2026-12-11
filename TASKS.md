@@ -34,7 +34,7 @@ The product plan, the "what", is in [plan.md](plan.md). This file is the "how": 
 | **Phase 2 – Members, memberships, payments**     |                                                     |                            |        |
 | P2-01                                            | Member profiles API                                 | P1-02                      | [x]    |
 | P2-02                                            | Membership plans API                                | P1-02                      | [x]    |
-| P2-03                                            | Memberships API (assign/renew/freeze) + expiry job  | P2-01, P2-02               | [ ]    |
+| P2-03                                            | Memberships API (assign/renew/freeze) + expiry job  | P2-01, P2-02               | [x]    |
 | P2-04                                            | Payments API + receipt numbers                      | P2-03                      | [ ]    |
 | P2-05                                            | Members UI (list, create, edit, detail)             | P2-01, P1-09               | [ ]    |
 | P2-06                                            | Membership plans UI                                 | P2-02, P1-09               | [ ]    |

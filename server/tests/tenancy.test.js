@@ -121,4 +121,60 @@ describe("tenancy isolation", () => {
       expect(res.status).toBe(201);
     });
   });
+
+  describe("memberships", () => {
+    let bobMemberId, bobMembershipId, bobPlanId, aliceMemberId, alicePlanId;
+    const A = "/api/v1/gyms/gym-a";
+    const B = "/api/v1/gyms/gym-b";
+
+    beforeAll(async () => {
+      bobPlanId = (
+        await bob.api.post(`${B}/membership-plans`, {
+          name: "Bob Plan",
+          durationDays: 30,
+          price: 100,
+        })
+      ).body.plan.id;
+      bobMemberId = (await bob.api.post(`${B}/members`, { name: "Bob Customer" })).body.member.id;
+      bobMembershipId = (
+        await bob.api.post(`${B}/members/${bobMemberId}/memberships`, { planId: bobPlanId })
+      ).body.membership.id;
+      alicePlanId = (
+        await alice.api.post(`${A}/membership-plans`, {
+          name: "Alice Plan",
+          durationDays: 30,
+          price: 100,
+        })
+      ).body.plan.id;
+      aliceMemberId = (await alice.api.post(`${A}/members`, { name: "Alice Customer" })).body.member
+        .id;
+    });
+
+    it("hides gym B's membership routes behind 404", async () => {
+      expect((await alice.api.get(`${B}/members/${bobMemberId}/memberships`)).status).toBe(404);
+      expect((await alice.api.get(`${B}/memberships/${bobMembershipId}`)).status).toBe(404);
+    });
+
+    it("cannot read or change gym B's memberships through gym A", async () => {
+      expect((await alice.api.get(`${A}/members/${bobMemberId}/memberships`)).status).toBe(404);
+      expect(
+        (await alice.api.post(`${A}/members/${bobMemberId}/memberships`, { planId: alicePlanId }))
+          .status,
+      ).toBe(404);
+      expect((await alice.api.get(`${A}/memberships/${bobMembershipId}`)).status).toBe(404);
+      for (const action of ["renew", "freeze", "unfreeze", "cancel"]) {
+        const res = await alice.api.post(`${A}/memberships/${bobMembershipId}/${action}`);
+        expect(res.status, action).toBe(404);
+      }
+      const res = await bob.api.get(`${B}/memberships/${bobMembershipId}`);
+      expect(res.body.membership.status).toBe("active");
+    });
+
+    it("cannot assign gym B's plan to a gym A member", async () => {
+      const res = await alice.api.post(`${A}/members/${aliceMemberId}/memberships`, {
+        planId: bobPlanId,
+      });
+      expect(res.status).toBe(400);
+    });
+  });
 });
