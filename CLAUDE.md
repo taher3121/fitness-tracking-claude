@@ -53,7 +53,7 @@ Never print or echo `MONGODB_URI` (it contains the password).
 ## Progress
 
 - [x] **Phase 0 – Setup** and **Phase 1 – Auth & multi-tenancy** complete (per-task status in TASKS.md). Atlas dev DB: `fitness_saas_dev`.
-- CI workflow (`.github/workflows/ci.yml`) is green locally but has not run on GitHub yet.
+- CI workflow (`.github/workflows/ci.yml`) runs on GitHub on every push to `master` and is green (lint, tests, build, Playwright e2e).
 - [ ] **Phase 2 – Members, memberships, payments**: _in progress_
   - [x] P2-01: member profiles API (`modules/members`)
   - [x] P2-02: membership plans API (`modules/membership-plans`)
