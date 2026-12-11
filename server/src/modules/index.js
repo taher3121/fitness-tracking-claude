@@ -14,5 +14,6 @@
  */
 import gyms from "./gyms/index.js";
 import members from "./members/index.js";
+import membershipPlans from "./membership-plans/index.js";
 
-export const MODULES = [gyms, members];
+export const MODULES = [gyms, members, membershipPlans];

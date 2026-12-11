@@ -86,4 +86,39 @@ describe("tenancy isolation", () => {
       expect(res.status).toBe(400);
     });
   });
+
+  describe("membership plans", () => {
+    let bobPlanId;
+    const A = "/api/v1/gyms/gym-a/membership-plans";
+    const B = "/api/v1/gyms/gym-b/membership-plans";
+    const plan = { name: "Monthly", durationDays: 30, price: 5000 };
+
+    beforeAll(async () => {
+      bobPlanId = (await bob.api.post(B, plan)).body.plan.id;
+      await alice.api.post(A, { ...plan, name: "Alice Monthly" });
+    });
+
+    it("hides gym B's plan routes behind 404", async () => {
+      expect((await alice.api.get(B)).status).toBe(404);
+      expect((await alice.api.get(`${B}/${bobPlanId}`)).status).toBe(404);
+      expect((await alice.api.post(B, { ...plan, name: "Intruder" })).status).toBe(404);
+    });
+
+    it("does not list gym B's plans in gym A", async () => {
+      const res = await alice.api.get(A);
+      expect(res.body.plans.map((p) => p.name)).toEqual(["Alice Monthly"]);
+    });
+
+    it("cannot read or edit gym B's plan by id through gym A", async () => {
+      expect((await alice.api.get(`${A}/${bobPlanId}`)).status).toBe(404);
+      expect((await alice.api.patch(`${A}/${bobPlanId}`, { price: 1 })).status).toBe(404);
+      const res = await bob.api.get(`${B}/${bobPlanId}`);
+      expect(res.body.plan.price).toBe(5000);
+    });
+
+    it("the same plan name can exist in two gyms", async () => {
+      const res = await alice.api.post(A, plan);
+      expect(res.status).toBe(201);
+    });
+  });
 });

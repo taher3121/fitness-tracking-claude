@@ -79,6 +79,7 @@ server/src/
   modules/<feature>/ index.js (module definition), routes.js, repo.js (+ service.js, schema.js)
   lib/superadmin.js promote/demote platform admin (used by scripts/make-superadmin.js)
   lib/ids.js        parseObjectId (null if invalid → answer 404), escapeRegex (search)
+  lib/mongo.js      isDuplicateKey (map E11000 to a 409)
 server/scripts/     make-superadmin.js
 server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, joinGym, invitationIdFor), setup/
 ```
@@ -146,5 +147,6 @@ server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, 
 - [x] **Phase 1 complete**
 - [ ] **Phase 2 – Members, memberships, payments**: _in progress_
   - [x] P2-01: member profiles API (`modules/members`): list (`?q&status&trainerId&page&limit`), get, create, PATCH, `POST /:id/archive` + `/:id/restore` (soft delete). Assigned trainer must hold `plans:manage` in the gym.
+  - [x] P2-02: membership plans API (`modules/membership-plans`): list (`?active=true|false`, returns gym `currency`), get, create, PATCH. Price is integer minor units. Names unique per gym (case-insensitive, 409). No delete: PATCH `{ active: false }`. Read `members:read`, write `gym:manage`.
   - [x] P2-10: trainer scope. New capability `members:read_all` (owner, staff). Without it, member reads are limited in the repo (`viewerScope`) to `assignedTrainerId = own userId`; any other id answers 404. `permissions.test.js` now checks the client mirror matches the server map.
 - [ ] Phases 3–8: see plan.md
