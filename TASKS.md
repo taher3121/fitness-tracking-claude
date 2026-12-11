@@ -41,7 +41,7 @@ The product plan, the "what", is in [plan.md](plan.md). This file is the "how": 
 | P2-07                                            | Membership & payments UI + receipt print            | P2-04, P2-05               | [ ]    |
 | P2-08                                            | Link member profile ↔ app account (invite member)   | P2-01, P1-10               | [ ]    |
 | P2-09                                            | Member self-service `/me`                           | P2-07, P2-08               | [ ]    |
-| P2-10                                            | Trainer scope: assigned members only                | P2-01                      | [ ]    |
+| P2-10                                            | Trainer scope: assigned members only                | P2-01                      | [x]    |
 | **Phase 3 – Attendance**                         |                                                     |                            |        |
 | P3-01                                            | Member QR token API                                 | P2-01                      | [ ]    |
 | P3-02                                            | Check-in / check-out API                            | P3-01, P2-03               | [ ]    |

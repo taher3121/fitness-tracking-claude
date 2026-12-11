@@ -5,7 +5,8 @@
  */
 export const PERMISSIONS = {
   "gym:manage": ["owner"], // settings, billing, staff invites
-  "members:read": ["owner", "staff", "trainer"], // trainers: assigned members only (Phase 2)
+  "members:read": ["owner", "staff", "trainer"], // without members:read_all: assigned members only
+  "members:read_all": ["owner", "staff"], // every member of the gym, not just assigned ones
   "members:write": ["owner", "staff"],
   "payments:write": ["owner", "staff"],
   "attendance:checkin": ["owner", "staff", "trainer"],

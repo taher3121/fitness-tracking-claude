@@ -28,18 +28,32 @@ export function toMemberDto(doc) {
   };
 }
 
-/** Member profiles. Every method takes the gym id first and filters by it. */
+/**
+ * Which profiles a viewer may see. `null` = all of the gym's members; otherwise a filter
+ * that every read ANDs in (trainers: only members assigned to them).
+ */
+export function viewerScope({ canReadAll, userId }) {
+  return canReadAll ? null : { assignedTrainerId: userId };
+}
+
+const scoped = (filter, scope) => (scope ? { $and: [filter, scope] } : filter);
+
+/**
+ * Member profiles. Every method takes the gym id first and filters by it.
+ * Read methods also take the viewer's scope (see viewerScope); pass null for full access.
+ */
 export function createMemberRepo(db) {
   const col = db.collection(COLLECTION);
 
   return {
-    async list(gymId, { q, status, trainerId, page, limit }) {
-      const filter = { gymId, status: status ?? { $ne: "archived" } };
+    async list(gymId, { q, status, trainerId, page, limit }, scope) {
+      let filter = { gymId, status: status ?? { $ne: "archived" } };
       if (trainerId) filter.assignedTrainerId = new ObjectId(trainerId);
       if (q) {
         const rx = new RegExp(escapeRegex(q), "i");
         filter.$or = [{ name: rx }, { email: rx }, { phone: rx }];
       }
+      filter = scoped(filter, scope);
       const [items, total] = await Promise.all([
         col
           .find(filter, { collation: NAME_COLLATION })
@@ -52,8 +66,8 @@ export function createMemberRepo(db) {
       return { items, total };
     },
 
-    findById(gymId, id) {
-      return col.findOne({ _id: id, gymId });
+    findById(gymId, id, scope) {
+      return col.findOne(scoped({ _id: id, gymId }, scope));
     },
 
     async create(gymId, data, actorId, now = new Date()) {

@@ -4,13 +4,13 @@ import { parseObjectId } from "../../lib/ids.js";
 import { can } from "../../lib/permissions.js";
 import { requirePermission } from "../../middleware/gym.js";
 import { validate } from "../../middleware/validate.js";
-import { createMemberRepo, toMemberDto } from "./repo.js";
+import { createMemberRepo, toMemberDto, viewerScope } from "./repo.js";
 import { createMemberSchema, listMembersQuery, updateMemberSchema } from "./schema.js";
 
 /**
  * /api/v1/gyms/:gymSlug/members
- * Read: members:read. Write: members:write. Archive is a soft delete.
- * (Trainers currently see every member; P2-10 narrows them to assigned members.)
+ * Read: members:read. Without members:read_all (trainers), only members assigned to the
+ * viewer are visible; any other id answers 404. Write: members:write. Archive is a soft delete.
  */
 export function createMemberRoutes({ db, gyms }) {
   const router = Router({ mergeParams: true });
@@ -28,6 +28,12 @@ export function createMemberRoutes({ db, gyms }) {
     }
   }
 
+  const scopeFor = (req) =>
+    viewerScope({
+      canReadAll: can(req.membership.role, "members:read_all"),
+      userId: parseObjectId(req.user.id),
+    });
+
   const memberId = (req) => {
     const id = parseObjectId(req.params.id);
     if (!id) throw notFound("Member not found");
@@ -40,7 +46,7 @@ export function createMemberRoutes({ db, gyms }) {
     validate(listMembersQuery, "query"),
     async (req, res) => {
       const query = req.validatedQuery;
-      const { items, total } = await members.list(req.gym.id, query);
+      const { items, total } = await members.list(req.gym.id, query, scopeFor(req));
       res.json({
         members: items.map(toMemberDto),
         page: query.page,
@@ -63,7 +69,7 @@ export function createMemberRoutes({ db, gyms }) {
   );
 
   router.get("/:id", requirePermission("members:read"), async (req, res) => {
-    const doc = await members.findById(req.gym.id, memberId(req));
+    const doc = await members.findById(req.gym.id, memberId(req), scopeFor(req));
     if (!doc) throw notFound("Member not found");
     res.json({ member: toMemberDto(doc) });
   });
@@ -77,7 +83,7 @@ export function createMemberRoutes({ db, gyms }) {
       await assertTrainer(req.gym.id, req.body.assignedTrainerId);
       const doc = await members.update(req.gym.id, id, req.body);
       if (!doc) {
-        const existing = await members.findById(req.gym.id, id);
+        const existing = await members.findById(req.gym.id, id, scopeFor(req));
         if (!existing) throw notFound("Member not found");
         throw conflict("This member is archived. Restore them before editing.");
       }
@@ -95,7 +101,7 @@ export function createMemberRoutes({ db, gyms }) {
     const id = memberId(req);
     const doc = await members.restore(req.gym.id, id);
     if (!doc) {
-      const existing = await members.findById(req.gym.id, id);
+      const existing = await members.findById(req.gym.id, id, scopeFor(req));
       if (!existing) throw notFound("Member not found");
       throw conflict("This member is not archived");
     }

@@ -92,9 +92,8 @@ describe("member profiles API", () => {
       id = (await create(owner.api, { name: "Perm Test" })).body.member.id;
     });
 
-    it("trainer can read but not write", async () => {
+    it("trainer can read (assigned members only, see trainer scope) but not write", async () => {
       expect((await trainer.api.get(BASE)).status).toBe(200);
-      expect((await trainer.api.get(`${BASE}/${id}`)).status).toBe(200);
       expect((await create(trainer.api, { name: "Nope" })).status).toBe(403);
       expect((await trainer.api.patch(`${BASE}/${id}`, { name: "Nope" })).status).toBe(403);
       expect((await trainer.api.post(`${BASE}/${id}/archive`)).status).toBe(403);
@@ -187,6 +186,55 @@ describe("member profiles API", () => {
       expect(restored.status).toBe(200);
       expect(restored.body.member).toMatchObject({ status: "active", archivedAt: null });
       expect((await owner.api.post(`${BASE}/${id}/restore`)).status).toBe(409);
+    });
+  });
+
+  describe("trainer scope (assigned members only)", () => {
+    let mine, theirs, unassigned, otherTrainer;
+
+    beforeAll(async () => {
+      otherTrainer = await joinGym(ctx, owner.api, gym.id, {
+        email: "tess@a.test",
+        role: "trainer",
+      });
+      const make = async (name, assignedTrainerId) =>
+        (await create(owner.api, { name, assignedTrainerId })).body.member.id;
+      mine = await make("Scope Mine", trainer.user.id);
+      theirs = await make("Scope Theirs", otherTrainer.user.id);
+      unassigned = await make("Scope Nobody");
+    });
+
+    const names = async (api, qs) =>
+      (await api.get(`${BASE}?q=scope${qs ?? ""}`)).body.members.map((m) => m.name);
+
+    it("trainer lists only members assigned to them", async () => {
+      expect(await names(trainer.api)).toEqual(["Scope Mine"]);
+      expect(await names(otherTrainer.api)).toEqual(["Scope Theirs"]);
+      const res = await trainer.api.get(`${BASE}?q=scope`);
+      expect(res.body.total).toBe(1);
+    });
+
+    it("trainer cannot widen the scope with the trainerId filter", async () => {
+      expect(await names(trainer.api, `&trainerId=${otherTrainer.user.id}`)).toEqual([]);
+      expect(await names(trainer.api, `&trainerId=${trainer.user.id}`)).toEqual(["Scope Mine"]);
+    });
+
+    it("trainer gets 404 for a member not assigned to them", async () => {
+      expect((await trainer.api.get(`${BASE}/${mine}`)).status).toBe(200);
+      expect((await trainer.api.get(`${BASE}/${theirs}`)).status).toBe(404);
+      expect((await trainer.api.get(`${BASE}/${unassigned}`)).status).toBe(404);
+    });
+
+    it("reassigning a member moves them between trainers", async () => {
+      await owner.api.patch(`${BASE}/${theirs}`, { assignedTrainerId: trainer.user.id });
+      expect(await names(trainer.api)).toEqual(["Scope Mine", "Scope Theirs"]);
+      expect((await otherTrainer.api.get(`${BASE}/${theirs}`)).status).toBe(404);
+    });
+
+    it("owner and staff still see every member", async () => {
+      const all = ["Scope Mine", "Scope Nobody", "Scope Theirs"];
+      expect(await names(owner.api)).toEqual(all);
+      expect(await names(staff.api)).toEqual(all);
     });
   });
 

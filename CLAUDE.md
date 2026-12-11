@@ -145,5 +145,6 @@ server/tests/       *.test.js, helpers/app.js (setupTestApp, signUp, createGym, 
 - [x] P1-12: Playwright e2e of the Phase 1 journey (`e2e/`, `playwright.config.js`), also a CI job
 - [x] **Phase 1 complete**
 - [ ] **Phase 2 – Members, memberships, payments**: _in progress_
-  - [x] P2-01: member profiles API (`modules/members`): list (`?q&status&trainerId&page&limit`), get, create, PATCH, `POST /:id/archive` + `/:id/restore` (soft delete). Assigned trainer must hold `plans:manage` in the gym. Trainers still see all members until P2-10.
+  - [x] P2-01: member profiles API (`modules/members`): list (`?q&status&trainerId&page&limit`), get, create, PATCH, `POST /:id/archive` + `/:id/restore` (soft delete). Assigned trainer must hold `plans:manage` in the gym.
+  - [x] P2-10: trainer scope. New capability `members:read_all` (owner, staff). Without it, member reads are limited in the repo (`viewerScope`) to `assignedTrainerId = own userId`; any other id answers 404. `permissions.test.js` now checks the client mirror matches the server map.
 - [ ] Phases 3–8: see plan.md

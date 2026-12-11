@@ -1,15 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
-import { can, capabilitiesFor } from "../src/lib/permissions.js";
+import { PERMISSIONS, can, capabilitiesFor } from "../src/lib/permissions.js";
+import { PERMISSIONS as CLIENT_PERMISSIONS } from "../../client/lib/permissions.js";
 import { requirePermission } from "../src/middleware/gym.js";
 
 describe("permissions", () => {
   it("matches the roles table in plan.md", () => {
-    expect(capabilitiesFor("owner")).toHaveLength(8);
+    expect(capabilitiesFor("owner")).toHaveLength(9);
+    expect(can("staff", "members:read_all")).toBe(true);
+    expect(can("trainer", "members:read_all")).toBe(false);
     expect(can("staff", "members:write")).toBe(true);
     expect(can("staff", "plans:manage")).toBe(false);
     expect(can("trainer", "plans:manage")).toBe(true);
     expect(can("trainer", "payments:write")).toBe(false);
     expect(capabilitiesFor("member")).toEqual([]);
+  });
+
+  it("is mirrored exactly by client/lib/permissions.js", () => {
+    expect(CLIENT_PERMISSIONS).toEqual(PERMISSIONS);
   });
 
   it("throws on unknown capabilities so typos fail loudly", () => {
